@@ -1,0 +1,68 @@
+\section{一代模式与上界索引}\label{app:catalog}
+表中“限期可赢”指存在一条合法胜局，且时域和逐步验证成本均有多项式界，因此应用第~\ref{sec:finite} 节的 $\NP$ 上界。“无尽存在”指完整状态有多项式位宽，且可在多项式空间判断合法转移，因此应用第~\ref{sec:endless} 节的 $\PS$ 上界。“待定目标”需先指定可检验的目标或查验该版本的终局。若有紧凑状态而没有多项式时域，有限目标的存在性依然有 $\PS$ 上界。
+
+以下 Windows 清单覆盖社区重建挑战表的 72 项，含其中未完工、辅助及演示条目，并单列冒险主线。模式名称和菜单归属依据官方 Readme、重建表和本地解包文本 \cite{pvzreadme,pvz,repvz}。表中出现某个内部条目，并不保证每一发行版都能通过正常菜单进入或存在可达胜利条件。固定发行版内有限个已列选项的复杂度见正文第一节。
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}p{.59\linewidth}@{}}
+\toprule
+模式或条目 & 可用上界及应核对的规则 \\
+\midrule
+\endfirsthead
+\toprule
+模式或条目 & 可用上界及应核对的规则（续） \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{2}{@{}l}{\textbf{主线与生存}} \\
+冒险首轮、重玩与后续周目 & 限期可赢。覆盖白天、黑夜、泳池、浓雾、屋顶五段的通常选卡、教程、传送带、预先指定部分卡片的重玩和最终战。若跨关，检查解锁、选卡与存档的传递。 \\
+给定卡组、常规选卡、49 卡池或扩槽 & 限期可赢。它们是卡组约束，可与其他战斗模式组合。预设卡、随机卡、可用槽位、模仿目标分别检查。 \\
+普通生存、困难生存 & 限期可赢。各有白天、黑夜、泳池、浓雾、屋顶五个场景。检查旗数、跨轮阵地与重选卡。 \\
+生存无尽（五场景） & 无尽存在。泳池在生存页，其余四场景在重建的隐藏页。各自保留实际波次生成和前轮残留。 \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{解谜页}} \\
+I, Zombie（九关）与 I, Zombie Endless & 九关为限期可赢，计阳光、投放限制与已吃脑子。无尽为无尽存在，检查资源及生成规则在轮间如何继承。 \\
+Vasebreaker（九关）与 Vasebreaker Endless & 九关为限期可赢，无尽为无尽存在。若改为找对所有未揭示布局的安全策略，适用部分观测的上界。 \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{普通小游戏（20 项）}} \\
+ZomBotany、ZomBotany 2 & 限期可赢。植物头僵尸的武器、弹道与判定并入转移。 \\
+Wall-nut Bowling、Wall-nut Bowling 2 & 限期可赢。验证滚动、弹跳、撞击、爆炸坚果和投掷位置。 \\
+Slot Machine、It's Raining Seeds & 限期可赢。验证转轮、随机卡及掉落，核对积分或过关终点。 \\
+Beghouled、Beghouled Twist & 限期可赢。分别验证交换或旋转、连消、补充、经济和所需配对次数。 \\
+Invisi-ghoul、Seeing Stars & 限期可赢。前者保留真实敌人和可见线索，后者检查指定格的星星果目标。 \\
+Zombiquarium、Big Trouble Little Zombie & 限期可赢。分别保留喂食、掉落和购买条件，或小型僵尸的尺寸、速度与卡序。 \\
+Portal Combat、Column Like You See 'Em & 限期可赢。检查传送门对对象的传送，或整列动作及其各格合法性。 \\
+Bobsled Bonanza、Zombie Nimble Zombie Quick & 限期可赢。分别检查冰道与雪橇，或逻辑更新速率、输入与取整。 \\
+Whack a Zombie、Last Stand & 限期可赢。分别验证敲击目标与墓碑，或布阵阶段、进入战斗和轮次间预算。 \\
+Pogo Party、Dr.\ Zomboss's Revenge & 限期可赢。检查跳跃、阻挡与首领阶段和最终胜负条件。 \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{隐藏页挑战、未完工条目及辅助入口}} \\
+Art Challenge Wall-nut、Art Challenge Sunflower & 限期可赢。检查各格要求的植物、图案完成和防守终点，以实际可运行版本为准。 \\
+Sunny Day、Unsodded、Big Time & 限期可赢。分别检查阳光数值、可种行和尺寸相关参数。 \\
+Air Raid、High Gravity、Grave Danger & 限期可赢。记录出怪名单、重力对武器或单位的限制、墓碑及刷新。Windows 的 Air Raid 与 DS 同名小游戏分开验证。 \\
+Can You Dig It?、Dark Stormy Night、Bungee Blitz & 若有合法终局则限期可赢。分别核对挖除、照明或传送带，以及蹦极僵尸的出场与受击。 \\
+Ice Level & 待定目标。重建中可核对冰关分支及定时音效，仍需查明该版本的启动和胜负。若定义一个限时冰关目标，则相应的可能达标属 $\NP$。 \\
+Squirrel & 待定目标。重建中有坚果初始化，专用更新却被注释。仅有入口不足以证明该版本存在完整可通关小游戏。 \\
+Zen Garden、Tree of Wisdom & 待定目标。花园培育、蜗牛收益、蘑菇园或水族馆、智慧树高度与金币均可单独定义达标任务。限期达标属 $\NP$，紧凑状态的任意时长达标属 $\PS$。 \\
+Intro、Upsell & 演示或引导条目。到某界面的可达性可建模，胜利需另定义。 \\
+图鉴、商店、成就、奖杯、存读档 & 辅助系统和元进度。可把达成条件纳入目标，把解锁、金币、重试次数和时钟纳入状态。任意读档和以文件编辑改变初态的规则需要单独约定。 \\
+\end{longtable}
+}
+
+\subsection{有版本差异的模式}
+\begin{itemize}
+\item \textbf{Xbox 360、PlayStation 3 及其他主机移植。}
+Xbox 和 PS3 发布资料确认有合作与对战 \cite{xbox,ps3}。合作冒险、专用生存及合作小游戏在共享信息的情况下把两方动作组成一个联合操作。有限期限用 $\NP$，无限生存存在性用 $\PS$。有私有信息且不能通信的合作需要另设协调模型。对战中“存在一场我方赢”与“能对任何对手强制赢”不同。后者在多项式时域、全观测下有 $\PS$ 上界，在紧凑全观测无界模型中可用 $\EX$ 上界。这些上界适用于顺序行动，或要求每轮选出一个对对手所有同步行动均安全的确定性选择。若要争取混合策略的胜率，须保留同时行动语义和混合概率。检查僵尸方的资源、靶标、平局或突然死亡。有 Heavy Weapon 的版本按本版横向移动与射击规则处理有限达标。
+\item \textbf{Nintendo DS 与 DSiWare。}
+DS 的 Air Raid、Home Run Derby、Heat Wave、BOMB All Together，以及 DSiWare 的 Zombie Trap，均可把通关或得分阈值定义成限期判定，使用 $\NP$ 上界 \cite{ds,dsmanual}。输入须保留触屏、射击、挥棒、麦克风事件、可移动单位和爆炸顺序。DS 的双人对战与 Download Play 沿用上面的对抗条件。
+\item \textbf{iOS、iPad 及移动移植。}
+Quick Play Arena 及直接重玩关卡可沿用所选战斗的目标 \cite{quickplay}。移动版有限 Last Stand 关卡和指定局的触屏小游戏按限期可赢处理。Last Stand Endless 在状态位宽有界时按无尽存在处理 \cite{mobile,laststand}。有触屏同时操作、付费道具或设备外部数据的版本应声明允许的动作和来源。
+\item \textbf{重植版与 Apple Arcade。}
+Cloudy Day 战役受产阳光和天气约束，按限期可赢处理。Rest In Peace 的重置机制按一次不失败的完整挑战或有限次重试来定义，均在多项式期限条件下用 $\NP$。无限重试的达标需单独建模，紧凑状态下可用可达性的 $\PS$ 上界。Bonus Levels 也按其具体终局处理。1.5.0 补丁列出白天、黑夜、浓雾、屋顶及 Cloudy Day 的新增无尽形式，连同已有泳池生存无尽按无尽存在处理。合作与对战同上。发行方将 Apple Arcade 的 Party Mode 描述为外观选项，因此在转移和观察信息完全保持时，原判定可复用 \cite{replanted,repatch,arcade}。
+\item \textbf{区域版本、演示和改版。}
+长城版、西游主题内容及区域无尽版本各有自己的目标与规则 \cite{china,cnendless}。长城场景的限期胜利可用 $\NP$，无尽存在用 $\PS$，前提仍是对应版本的时域或位宽保证。剧情关、附加塔防或小游戏、网页版和试玩版可按可核验目标分类。与服务器交互、排行榜、广告、外部时钟及任意脚本需要另外指定输入。用户自定卡组、植物限制、速通路线、禁炮、禁铲、限制操作次数或资源等挑战，只要可高效检验限制并满足时域，就可用有限回放上界。
+\end{itemize}
+
+\paragraph{新增关卡的适用性检查。}
+固定规则版本和输入族，列出哪些初态与随机结果合法、哪些信息玩家可见，定义完成和失败，检查对象数、位宽、每步成本及时间上界，再选用对应的定理。对未知版本仅凭模式名称无法判定这些假设。本文的目录范围是一代及其有据可查的变体。续作、射击衍生作与任意第三方脚本超出逐项核对范围。

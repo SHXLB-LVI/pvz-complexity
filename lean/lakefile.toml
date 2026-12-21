@@ -1,0 +1,7 @@
+name = "pvz_complexity"
+defaultTargets = ["PvZComplexity"]
+
+[[lean_lib]]
+name = "PvZComplexity"
+globs = ["PvZComplexity", "PvZComplexity.+"]
+

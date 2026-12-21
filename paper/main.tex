@@ -1,0 +1,335 @@
+% !TeX program = xelatex
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage[a4paper,margin=24mm,bottom=25mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,longtable}
+\usepackage{xcolor,hyperref}
+\definecolor{ink}{HTML}{134839}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdftitle={植物大战僵尸的通关判定},pdfsubject={广义模型的复杂度与可核验回放}}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{.28em}
+\ctexset{section={format=\Large\bfseries\color{ink}},subsection={format=\large\bfseries}}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}{引理}
+\newenvironment{proof}{\par\noindent\textbf{证明}\quad\ignorespaces}{\unskip\nobreak\hfill$\square$\par}
+\newcommand{\NP}{\mathsf{NP}}
+\newcommand{\PP}{\mathsf{PP}}
+\newcommand{\PS}{\mathsf{PSPACE}}
+\newcommand{\EX}{\mathsf{EXPTIME}}
+\newcommand{\coNP}{\mathsf{coNP}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\repolink}[1]{\href{https://github.com/Patoke/re-plants-vs-zombies/blob/c4692036c5e11d227c8fb7c593b734dac96da028/#1}{\texttt{#1}}}
+
+\title{\bfseries 植物大战僵尸的通关判定\\[.35em]
+\large 有限回放、无尽生存与隐藏信息}
+\author{}
+\date{技术预印本 \enspace\textbullet\enspace v0.1}
+\begin{document}
+\maketitle
+\begin{abstract}
+本文按输入编码、信息可见性和通关目标定义《植物大战僵尸》的广义判定问题。
+对于多项式时域和可高效重放的规则，给定卡组、自由选卡、有限生存、我是僵尸、砸罐子和有限小游戏的可能通关判定都具有 $\NP$ 上界。
+对于可用多项式位数表示状态的无尽模型，存在安全且持续推进的轨迹可在 $\PS$ 内判定。
+将未来出怪或生成器当作全观测对手时，紧凑表示的无尽安全博弈具有 $\EX$ 上界。
+砸罐的隐藏状态需要单独处理。显式底层状态图可给出 $\EX$ 上界，紧凑底层状态图的信念集合算法可耗双指数时间。
+使用任意布尔电路表示规则的三个通用模型分别给出 $\NP$、$\PS$ 和 $\EX$ 完全性。这些下界没有转移到仅允许原版单位与物理规则的关卡族。
+配套 Lean 4 项目检查回放、可达性递推、全周期安全和交替判定的语义引理。
+\end{abstract}
+
+\section{问题与结论}
+「这个关能不能过」至少有三种含义。第一种问是否存在一局合法的胜利。第二种问玩家能否只依据当时可见的信息，对所有合法出怪都赢。第三种问最佳胜率是否达到给定阈值。
+一局可复现的胜利足以回答第一种问题。胜率、鲁棒性和人类操作难度各自需要额外证据。
+
+复杂度的输入是可增长的一族关卡，记输入位长为 $n$。若只问某个固定发行版内有限个内置选项的是非题，答案可编成常数大小的表，因而属于 $\mathsf P$。若直接对固定字长、有限内存的封闭可执行程序建模，状态空间也是固定的有限集合。这些渐近观察没有给出实用的查表或解关算法。用户可扩展的关卡文件、任意精度的旗数、外部序列和可扩展存档都需要重新定义输入族。
+
+还有两个有实际用途的 $\mathsf P$ 情形。如果输入直接列出完整状态图及边，单方可达性可用搜索判定，无限推进可用强连通分量判定，全观测安全或进度博弈可用有限图算法判定。如果输入已经给出了实际操作和外部事件，且回放长度及每步成本为多项式，核验该回放是否取胜也在 $\mathsf P$。关卡布局与完整状态图的大小可以相差指数倍。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}YY@{}}
+\toprule
+关卡族或问题 & 判定语义与必要假设 & 结论 \\
+\midrule
+给定卡组、冒险选卡、49 卡选卡、有限生存、有限 I, Zombie、有限 Vasebreaker、普通及隐藏小游戏 &
+多项式时域，存在一局合法胜利 & $\NP$ 上界。原版规则族的困难性未证 \\
+限时与速通阈值 & 多项式时域，能否在 $T$ 内完成 & $\NP$ 上界。优化与排行另定义 \\
+生存无尽（白天、黑夜、泳池、浓雾、屋顶）、I, Zombie 无尽及砸罐无尽 & 紧凑有界状态，存在合法且持续推进的无限轨迹 & $\PS$ 上界。无需公开每个时刻的隐藏内容 \\
+上述任一无尽模式 & 紧凑状态，全观测对手，保证安全 & $\EX$ 上界。切换为部分观测须另算 \\
+砸罐无尽 & 部分观测，显式有限图上的必然安全 & $\EX$ 上界。若底层图本身紧凑，本文的通用算法上界为双指数时间 \\
+通用电路模型 & 分别为多项式时域存在胜局、紧凑状态单人无限安全、紧凑状态全观测无限安全 & 分别为 $\NP$ 完全、$\PS$ 完全、$\EX$ 完全 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent 附录~\ref{app:catalog} 逐项列出 Windows 一代的模式，另列有资料支持的移植和重植玩法。表中的广义上界只在各行标注的输入假设成立时可用。
+
+\section{相关工作与本文范围}
+Reddy P. 等于 2024 年发表了以有限自动机建模 PvZ 玩法的会议论文 \cite{pvzautomata}。其设计一节明确只建模白天关，并用 JFLAP 将非确定自动机转为确定自动机及测试示例输入。其分析目标是描述固定玩法流程，未给出原版广义关卡的渐近复杂度分类。
+Suttichaya 证明《Desktop Tower Defense》中，通过放置指定数量的炮塔延长最短通路的广义问题为 $\NP$ 难 \cite{desktoptd}。Gualà、Leucci 与 Natale 证明了可增长棋盘上的若干三消目标为 $\NP$ 难 \cite{matchthree}。后者与 Beghouled 的交换和消除相近。要把该下界用于 PvZ，还须证明其归约所需的棋盘生成、落子与目标约束可在对应模式中实现。Beghouled Twist 又有不同的操作规则。
+
+NOI 2009 的同名赛题提供了一个不同的 $\mathsf P$ 特例 \cite{noi,noisolution}。题目假定攻击范围内的僵尸立即死亡。建边表示必须先吃掉的植物，包括同一行右侧的阻挡。拓扑删除所有当前可吃顶点，找出永远被环依赖阻塞的植物并排除。在其余顶点上，任一满足先决条件的集合都能按拓扑序吃完，最大得分是最大权闭合子图，用一次最小割求得。赛题中的静态约束消除了原作的攻击时序、血量与投放经济，结论的范围限于这套简化规则。
+
+截至 2026 年 12 月 21 日，在可访问的文献索引、出版记录及公开检索中，未找到对固定原版规则的广义 PvZ 一代关卡作出本文所列模式整体分类的结果，也未找到可以直接引用为这些模式的各项完全性归约。检索使用了英文游戏名、I, Zombie、Vasebreaker 和中文模式名，并交叉使用 solvability、NP-hard、PSPACE、EXPTIME 及对应中文词。检索结论不证明优先权。
+本文贡献是明确一代 PvZ 各类模式的判定语义和适用上界，并给出通用规则族的归约、可核验回放的定义及部分 Lean 证明。一般复杂度工具来自 Cook、Savitch、Chandra、Kozen、Stockmeyer 与 Reif 等的工作 \cite{cook,savitch,cks,reif}。
+
+\section{规则、编码和观察}\label{sec:model}
+实例包含显式棋盘、格子地形和初态、可选卡或已选卡、胜负目标、外部事件描述、规则版本及计时约定。
+广义模型允许棋盘、输入事件条目和模式参数增长，植物、僵尸及小游戏的更新规则取自固定的规则模块。我们也分析允许把任意布尔电路写入输入的通用模型，后者比固定模块自由得多。
+一帧表示一次逻辑更新。暂停期间停止逻辑计时，除非赛事明确使用墙钟时间。同一逻辑步内允许的输入个数及排序属于规则，鼠标坐标以游戏实际接收的有限精度记录。
+
+把完整状态记成 $s$。动作 $a$ 含等待、选卡、种植、铲除、拾取和模式操作。外部结果 $r$ 含合法的出怪行、时刻抖动、奖励、掉落、传送带或随机布局。一次更新由确定性的偏函数
+\[
+                  s'=\delta_x(s,a,r)
+\]
+给出。未定义代表非法动作或不可发生的外部结果。可用内部随机数生成器时，可把种子与当前内部状态纳入模型，按实际消耗次序验证随机结果。独立猜测每次结果可能制造该生成器无法产生的假回放。固定种子版的外部输入唯一。另可定义有明确条件分布、逐步给出随机位的理想化版本。转移至少保留以下信息。
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}Y@{}}
+\toprule
+机制 & 更新所需状态与规则 \\
+\midrule
+阵地与卡组 & 白天/黑夜、泳池/浓雾、屋顶坡面，格子分层、荷叶或花盆、护罩、墓碑和冰道。检查地形、升级前置、占格、阳光、卡片冷却、模仿者与重选卡时机。 \\
+植物与僵尸 & 类型、坐标、行、攻击相位、基础血量和护具血量，咬食、跳跃、潜行、换行、分裂或召唤等有版本依据的状态。冻结、减速、击退等影响速度与判定掩码。 \\
+发射物与判定 & 伤害、起点、速度、抛射高度、飞行阶段、目标 ID 或重选规则。根据受击层、碰撞矩形、命中范围和遍历顺序，处理穿透、溅射、遮挡、越过以及追踪目标消失。 \\
+爆炸与控制 & 保留土豆雷布防、樱桃及其他延时、范围及目标资格。同步处理爆后地形、寒冰与消失，避免把不同引信都视为同帧伤害。 \\
+玉米加农炮 & 两格升级位置、初装、装填、就绪、发射阶段、瞄准位置、飞行和落地时钟。卡片冷却与棋盘上各炮的装填计时分别建模。 \\
+波次与经济 & 记录出怪表或预算与随机生成状态、进场延时、血量触发的刷新、旗波和跨轮状态。资源产出、收集、消耗、掉落与可选牌共同更新。 \\
+模式判定 & 记录失败线、小推车、脑子、罐子内容及揭示标记、小游戏专用资源、分数、目标和阶段；明确同时触发终局的判定顺序。 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{可审计的对象规模。}
+下文的有界模型以显式分配的 $B$ 个活动记录槽表示实体、发射物和待处理事件，$B\leq\poly(n)$。每条记录至多 $b\leq\poly(n)$ 位，标量采用固定字长或给定字宽的有限精度；越界时按规则拒绝，或执行指定的饱和/回绕。合法的后继检验不允许通过动态分配跳过上界。扫描所有实体对仅需 $O(B^2)$ 次常规数值操作。若每帧最多有 $\poly(n)$ 次事件处理和随机调用，且每个处理由固定次数扫描、排序、有限精度运算或有显式上限的循环实现，则一帧耗时 $\poly(n)$。
+对有限时域，也可从显式出怪数、每帧有界的外来事件、每种对象的派生额度或原生容量推出 $B$，此时无需修改规则。
+任意精度分母、一次性压缩刷出指数多个实体，及任意脚本不是上述实现的默认组成。位宽增大也需要证明算术的位复杂度及增长界。从未经验证的接口接入整款可执行程序仍需另行证明保真性。
+
+\paragraph{版本证据。}
+本地英文原版目录标记为 v1.0.0.1051。本文以官方 Readme、解包文本中的模式标签和社区逆向重建作机制交叉核对 \cite{pvzreadme,pvz,repvz}。
+例如 \repolink{Lawn/Widget/ChallengeScreen.cpp} 将泳池无尽置于生存页，将其他四个场景的无尽入口列在隐藏页。原版字符串有相应条目。该重建的
+\repolink{Lawn/Board.cpp} 给出波次、刷新、对象更新，\repolink{Lawn/Challenge.cpp} 给出谜题和小游戏更新，
+\repolink{Lawn/Plant.cpp}、\repolink{Lawn/Zombie.cpp}、\repolink{Lawn/Projectile.cpp} 给出对象和碰撞状态的参考。重建代码不能独立证明英文原版的逐帧等价，本文也不据此断言某个全版本通用的炮时序常数。
+射击频率与平均 DPS 可作估算。相同 DPS 的连续小伤害与延迟大伤害，可能在僵尸越界前有不同结果；因此验证仍用帧相位、移动、碰撞和血量逐次结算。
+
+\paragraph{观察与策略。}
+观测为 $o=\mathcal O_x(s)$，玩家策略从既往观测与自己的动作到下一动作。完全状态含未揭示内容或生成器状态，它可以比观测丰富。在需要保证胜利时，被同一观测历史合并的状态必须选择同一动作。一次可行回放只有一条观测历史，其动作可以嵌入某个只依赖观测历史的策略。由此可用「运气与操作共同存在」来定义可能胜利，同时不将看穿隐藏状态的策略视作对所有实际对局均可执行。
+
+\section{有限、限时与速通}\label{sec:finite}
+\begin{theorem}[有限回放]
+若实例可多项式时间解析和初始化，有效动作、外部结果和完整状态的表示长度均为 $\poly(n)$，每一步合法性、更新及胜负检验均在 $\poly(n)$ 时间内完成，且给定统一的 $H\leq\poly(n)$，则「存在一局在 $H$ 步内获胜」属于 $\NP$。
+\end{theorem}
+\begin{proof}
+证书给出合法的首轮卡组以及至多 $H$ 对动作和外部结果，或给出受支持的随机种子与行动表。每份首轮卡组最多包含输入中可选卡的槽数，后续换卡操作在相应阶段验证。重放从初态开始，每步检查前置条件与随机支持，再更新一次状态。达到胜利即成功，非法、超长或到期无胜则拒绝。证书位长和模拟总时间分别至多为 $O(H\poly(n))$，另加多项式初始化成本。存在获胜执行时可把它直接编码成证书。反向由每一步合法性和重放结果得出。
+\end{proof}
+
+在同一问题族内，无解语言是该语言的补集，属于 $\coNP$。这只给出上界。可由资源界或小规模穷举为特定关卡证明无解，也可能用 SAT 编码后核验不可满足证明。复杂度成员资格不会给出某张图的可解性，找不到解也不能排除尚未搜索的动作。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Y@{}}
+\toprule
+模式 & 证书/胜利条件及额外检查 \\
+\midrule
+给定卡组、冒险选卡 & 前者由实例固定卡组；后者先按槽位、解锁和重复规则选卡。强制传送带的关卡用提供卡序、占位、取牌和使用时序。 \\
+49 卡 & 以 49 张为可选池时，编码从池中选出的有序槽位和模仿目标。若规则允许 49 张都上槽，则用该槽位规则验证。两者均增加有限字段，49 本身是常数。 \\
+有限生存 & 逐轮选卡并传递棋盘、资源、推车与跨轮计时。对显式各轮及每轮逻辑步上界求和。 \\
+I, Zombie & 从种植物改为合法格上投放僵尸。根据植物反击、阳光支出与收集，验明目标脑子全部被吃掉。 \\
+Vasebreaker & 指定或重建由种子产生的罐子内容，按动作逐罐揭示，继续部署其中的卡、清理释放的僵尸并检查终局。开罐前的观测不含开罐后的结果。 \\
+小游戏（含隐藏） & 将条件拆成模式模块。保龄球验滚动及反弹，打僵尸验敲击，老虎机验收益与阈值，宝石迷阵验交换、连消与目标次数，隐形僵尸验隐藏及真实碰撞，传送门验换行/位移。隐藏页的试验条目按实际可运行规则及目标分别绑定，菜单字符串不足以推出游戏目标。 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+有限波数不自动给出多项式时域。若能拖延、等待极慢出生，或存在任意时间的可赢轨迹，就需另证短证书。
+一个无歧义的输入族给出一元 $1^H$ 或显式时间轴；若取二进制 $H$，仍可另加可证明的多项式时域保证。
+例如，若文件的出生时刻写成 $2^m$，记录长度仅 $O(m)$，逐帧证书可能需要指数步。只列按键与时间戳会压缩文件，只有能快速验证跨过的空档时才能推得相同的 $\NP$ 上界。若状态和时钟均有多项式位宽，可以改用逐步走图和多项式空间算法。即使没有指定截止时间，有界状态图上的「最终能赢」也可用可达性算法获得 $\PS$ 上界。
+
+\paragraph{限时与速通。}
+判定版问是否存在完成时间不超过 $T$ 的合法获胜回放。PvZ Community DLC 可作为加设限时规则的改版语境 \cite{dlc}。本地 2.5.1 分发归档可确认版本和补丁形式，但附带文字没有提供可核验的具体限时关规则。本文采用按逻辑帧截止的模型，不断言该版本具体关名、秒数或计时行为。
+同一分类可用于单局计时挑战。若有多个赛段，状态加入赛段索引、总成绩和转场规则。若成绩是跨局比较或排行榜条件，须指定其他成绩是否固定、网络或随机结果是否进入模型。
+在同一已知多项式时域内，取 $H=\min(T,H_0)$ 并比较时间不会改变 $\NP$ 上界。它可能改变最优解和问题下界，特殊期限甚至可让问题变得平凡。最短通关时间是函数问题，可以通过单调阈值和二分调用判定器获得。Lafond 研究的路线选择和受伤节时有各自假设 \cite{lafond}；要用于 PvZ，需要另证规则间的归约。
+
+\section{随机结果、必胜和胜率}\label{sec:random}
+\paragraph{可能胜利与固定序列保证。}
+$\exists (a,r)$ 对应前节。若改问一个给定开环动作序列能否对所有支持内的随机带获胜，反例是一条合法失败带，因而是 $\coNP$ 上界。若开环序列也待搜索，量词是 $\exists a\,\forall r$，得到 $\Sigma_2^{\mathsf P}$ 上界。
+即使每个罐子布局都有一种打开顺序，也不意味着在隐藏内容揭示前能选出一个对全部布局有效的动作。
+
+\paragraph{自适应策略。}
+完全观测、多项式时域下，在当前状态交替选择动作和合法外部结果，深度优先检查博弈树，只保存当前栈和状态，使用多项式空间。
+有限时域的部分观测可在此界内处理，前提是所有隐藏选择可由多项式长度的潜在随机带表示并高效检查。给定一段观测历史与动作，枚举所有候选隐藏带重新模拟以筛出相容路径。对每个玩家动作测试所有可能的后续观测，再递归测试；如果相容的隐藏路径可能已失败，必胜检查拒绝。观测和枚举计数器位宽多项式，栈深至多 $H$。不能在每条隐藏路径上单独选择动作。这个论证允许长运行时间，仍有 $\PS$ 空间上界。
+
+\paragraph{胜率阈值。}
+举例限定随机源为 $m\leq\poly(n)$ 个公平随机位，固定操作或给定多项式大小且可高效执行的策略，每条带可在多项式时间内重放。
+令 $C$ 为成功的随机带数，则比较 $C/2^m$ 与二进制给定的有理数 $p$ 属于 $\PP$。例如，设 $K=\lceil p2^m\rceil$，$1\le K\le2^m$ 时可造两组各 $2^m$ 条分支，第一组有 $C$ 条接受，第二组精确使 $2^m-K+1$ 条接受；严格过半恰等价于 $C\ge K$。$K=0$ 可直接接受。
+若输入允许任意电路在模拟末尾判断随机位，取 $K=2^{m-1}+1$ 即含电路多数判定，故该电路版本 $\PP$ 完全。
+允许搜索最优自适应策略时，不能直接沿用此 $\PP$ 上界。同样的公平位及时域假设下，在每段观测历史计算能赢的完整随机带数。对每个动作求各后续观测分支的最优成功数之和，再取最大；终端枚举相容随机带，统计成功数。观察分支划分相容带，每层的计数可用 $m+1$ 位表示，深度优先计算给出 $\PS$ 上界。无穷时间概率和其他采样机制需要另外分析 \cite{pt}。
+
+\section{无尽模式}\label{sec:endless}
+把无尽分成「达到第 $N$ 个旗或完成第 $N$ 轮」和「无限生存且持续完成」。只要求不输时，可存在暂停或拖住最后一只僵尸的无限轨迹。我们用标记 $F$ 表示旗波或一轮已完成，并要求无限次访问 $F$。标记可以是一个跃迁事件，也可在状态中加一位记录，以免在同一个界面静置被误算为重复完成。
+
+\subsection{存在性、多项式空间与真正的有限状态}
+\begin{theorem}[紧凑状态下的无尽存在性]
+设有多项式 $b(n)$ 使所有完整状态可用 $b(n)$ 位表示。可在多项式空间识别有效状态、安全状态和 $F$，并判断两状态之间是否存在合法单步转移。则「从初态存在安全轨迹并无限次访问 $F$」属于 $\PS$。以多项式位数给出 $N$ 时，达到第 $N$ 个里程碑的存在性也属于 $\PS$。
+\end{theorem}
+\begin{proof}
+可行状态总数至多 $M=2^{b(n)}$。在安全诱导图中，存在进度无限的轨迹当且仅当存在可达的 $v\in F$，且 $v$ 经至少一条边后可回到自身。若有无限轨迹，某个 $F$ 状态被访问无限多次；反之可将到达路径与闭游走循环拼接。纯安全版本把 $F$ 设为所有安全状态即可。
+枚举 $v$ 及其后继，用递推检验长至多 $2^k$ 的安全可达性。基例检验相等或相邻，递推枚举中点，依次检查两段长至多 $2^{k-1}$ 的路径，允许零步补齐。取 $k=b(n)$，递归深度为 $b(n)$，每层仅保留多项式位的状态和枚举器，故空间多项式 \cite{savitch}。达到 $N$ 时另加饱和计数器 $\min(\text{旗数},N)$，只需 $O(\log(N+1))$ 位，然后做有界状态可达性。
+\end{proof}
+
+从白天到屋顶，各地形改变的是可种位置、场地布局及后继生成器。其存在性上界相同。I, Zombie 无尽应记录每轮生成规则和继承项，例如剩余阳光、脑子进度和可用僵尸。砸罐无尽的单条幸运路径也适用上述判定，状态必须包括整份未揭示布局。这不要求玩家看到布局，只要求证书对应一条合法的观测历史。若输入为多项式步数的前 $N$ 轮，可回到有限的 $\NP$ 上界。
+
+\textbf{有限状态必须另外论证。}
+如果规则读无界旗数来提高出怪预算，仅把旗数取模会改变后继。出怪上限、随机周期、计数器溢出语义、状态重用或合法等价商需要逐项检查。即便每轮出怪表有固定容量，也应检查随机选择、阈值、资源及计时是否仍读绝对旗数。可定义确定有限位宽的数学模型，也可对无界模型证明有限商。没有这种理由时，不能套用有限图上界。强度增长也不能直接推出必败，须证明某个截止前的有效清除容量不足且没有其他过关手段。
+
+\subsection{完全观测安全与部分观测罐子}
+\begin{theorem}[完全观测对手]
+多项式位长状态和动作、显式可枚举且高效可检验的转移、全观测两方博弈下，判断能否保证无限安全属于 $\EX$。若还要求安全且无限次推进，仍有同样的上界。
+\end{theorem}
+\begin{proof}
+展开可枚举的状态和合法边，规模至多 $2^{\poly(n)}$。把一个逻辑步拆成玩家行动和对手选择。每个状态至少一条合法边，终局用自环规定含义。
+从安全集合开始删除无安全后继的玩家状态及有坏后继的对手状态，直至稳定。留在不动点时玩家总能选择留在其中的后继。被删除状态按删除轮次赋秩，对手可迫使秩严格下降直至失败。
+若还要求无限次进入 $F$，先把失败设为非 $F$ 的吸收点，再解 Büchi 博弈。在当前候选子图内算玩家到 $F$ 的吸引域，移除对手到其补集的吸引域，重复至稳定。最终区域内玩家可反复有限步到达 $F$，先前删除的区域中对手可两择其一，即离开当前候选区进入已判负的区域，或阻止后续到达 $F$。每轮是对显式边的多项式操作，轮数至多状态数。
+\end{proof}
+
+\paragraph{看不见罐子内容时。}
+对于必然安全，令 $B$ 为与当前观测历史相容的底层状态集合。初始 $B$ 包含所有合法的初始布局。选择一个对全体候选状态都合法的动作，对手可选择任何非空的后继观测类 $o$，更新为
+\[
+        B'=\{s':\, \exists s\in B,\ \exists r,\ \delta_x(s,a,r)=s',
+                           \ \mathcal O_x(s')=o\}.
+\]
+$B$ 若含失败状态即不安全。归纳可证更新精确保持相容集合，每条有限失败历史对应至少一个真实失败轨迹，所以解这个全观测集合安全博弈等价于存在满足观测约束的安全策略。若底层图显式且有 $N$ 个状态，至多 $2^N$ 个集合，给出 $\EX$ 上界。若底层图用多项式位状态和电路紧凑表示，$N$ 本身可能指数大，此算法只给双指数时间上界。若进度对玩家可见，可在信念图上用可见的进度标记做 Büchi 检查。对隐藏的进度条件，仅检查集合与 $F$ 的交集会把不同底层轨迹的进度混合。
+一般不完全信息游戏的困难性已见于文献 \cite{reif}，但一个砸罐关卡的隐藏信息并不给出该归约。若每轮重置、隐藏信息独立，且存在保持观察与合法动作的精确缩减，可以减少跨轮的状态规模，见第\ref{sec:control}节。
+
+\paragraph{正概率与无限存在。}
+一次无限安全轨迹可以概率为零。例如每轮有固定的正概率触发无法挽救的失败，并且该风险独立，则「永远幸运」的概率为零。无限路径存在性、概率为一、正概率以及阈值是不同问题。原版有限种子发生器、任意合法路径的对手模型和独立随机采样也不同，不能相互替用。
+
+\section{完全性成立在哪里}\label{sec:hard}
+以下下界对\textbf{统一以布尔电路为输入的通用模型}成立。可用预定长度的位向量编码状态，由多项式大小电路给出后继、目标、安全及回合归属。允许用任意门电路决定达成目标与否。每个下界是在这样的语法下给出所有输入到所构造关卡的多项式映射。
+
+\begin{theorem}[通用电路模型的完全性]
+多项式时域的可能胜利、紧凑状态单人无限安全、紧凑状态全观测对手无限安全，依次是 $\NP$、$\PS$ 和 $\EX$ 完全。
+\end{theorem}
+\begin{proof}
+上界分别由前文的回放、走图和全观测博弈算法给出。
+\textbf{有限模型。} 给定可满足性实例 $\varphi(x_1,\dots,x_m)$，准备 $m$ 位赋值寄存器和一个下一个待填位置计数器。关卡的每步二选一依序填一位。第 $m$ 步后以 $\varphi$ 的电路输出为胜利位，前面不会触发胜利。电路及一元时域的长度多项式，存在合法胜局恰等价于 $\varphi$ 可满足 \cite{cook}。
+\textbf{单人无尽。} 固定一个判定 $\PS$ 完全语言的多项式空间停机图灵机 $M$。给定 $x$，用 $\poly(|x|)$ 位编码工作带、输入位置、带头和控制状态，初态编码 $M$ 在 $x$ 上的初始配置。对每个带格用同一转移表在带头位置选择更新，用多项式大小电路计算下一配置。接受态进入安全自环，拒绝态进入失败自环，非终止配置均安全。模拟保证停机，故存在无限安全轨迹当且仅当 $M(x)$ 接受。把接受自环标为 $F$ 也可取得进度版本。
+\textbf{两人无尽。} 用判定 $\EX$ 完全语言的多项式空间交替图灵机 \cite{cks}。存在型配置由玩家选择后继，全称型由对手选择。配置转移仍由多项式大小的电路给出。可加入多项式位计数器在超过指数配置数后拒绝，以明确在终局吸收以前不存在无限逃避拒绝的路径。对于以最终接受为目标的有限配置图，获胜者可在配置数步内强制到达接受态，超时不删掉原来的胜局。把接受转成安全吸收态、拒绝和超时转成失败吸收态，得到所需多项式归约。
+\end{proof}
+
+这也解释何时「通关是难题」可以写为严格陈述。对以上完整问题族，分别已有 $\NP$ 难、$\PS$ 难和 $\EX$ 难加对应上界。若只允许原版单位、规则和关卡格式，须用合法几何、攻击、经济和时间构造等价的门、存储或转移，并证明玩家无法绕过目标。本文没有这样的原版归约。把电路写进可修改的判胜函数，不能代替在指定模式内搭建它。一个模式符合上界也无法证明不同模式具有相同难度。
+
+\section{控制论能简化哪些无尽问题}\label{sec:control}
+\subsection{回归映射与安全不变集}
+选在每轮重选卡之前或固定相位取样，令 $x_j$ 含位置、血量、防装、冷却、炮弹及待触发事件、资源、出怪生成器状态和策略内存。以指定策略运行一轮得到
+\[
+     x_{j+1}=P(x_j,d_j)
+\]
+以及该轮最小安全余量，$d_j$ 是该轮合法扰动。若取样只存阵形，下一轮的炮装填、已发未落的玉米和阳光可能不同，因而无法检验闭合。
+
+\textbf{确定环境。}
+先从开局验证可达安全区域。之后如果某个长度 $k>0$ 的操作周期使完整状态严格回到起点，并在所有内部帧始终安全且完成一轮以上，则重复周期给出无限安全与进度。也可仅比较经证明保持转移的等价类。只看每轮结束截图，会漏掉中途越界。短周期的完整回放若能高效检查，就是有限证书；有限状态定理给出的周期一般可能是指数长度。
+
+\textbf{不确定环境。}
+设 $K$ 为候选安全区域。验证对于所有 $x\in K$，在只使用允许观测的指定策略下，所有合法扰动 $d$ 均使一轮内部安全、完成进度且 $P(x,d)\in K$。由归纳可得无限安全。
+只有找到可达的安全区域且证明闭合后，才能以稳定阵替代整个后继图。精确缩减要求被合并状态在胜负、进度、动作合法性、观测及各后继等价类上一致；若讨论胜率，还需对应后继概率质量一致。若用过近似，不变性可给出充分条件，而反例可能来自过度保守的抽象。
+
+\subsection{吸引子、炮序和无炮阵}
+对简化模型的固定点 $x^\ast$，若能证明
+\[
+ \|P(x,d)-x^\ast\|\leq \rho\|x-x^\ast\|+\varepsilon,
+ \qquad 0\leq\rho<1,
+\]
+则半径 $R\geq\varepsilon/(1-\rho)$ 的球在该界成立的区域内保持不变。
+还须验证球内的整轮轨迹，包括阈值触发和碰撞边界，都留在安全域。若扰动持续，结论是有界，通常不能推出收敛到单点。周期轨可用其 $k$ 步回归映射处理。攻击、冻结、目标切换和碰撞由离散守卫触发，不能从平均 DPS 或几次成功的实测推断压缩性。小范围内可对守卫作留余量检查，也可用区间、有限枚举或时序约束直接验证不变集。
+
+一个可计算的炮序检查如下。给定炮发令时刻 $u_i$、落地延迟 $L_i$、同炮发令最小间隔 $C$。检查同炮相邻两发满足 $u_{i+1}-u_i\geq C$，并把 $u_i+L_i$ 放到结算时间轴。对关键僵尸，要求在越界前实际落地扫到它，且按护甲、飞行及溅射规则累计有效伤害达到清除条件。若模型中某目标最晚可在第 $9$ 帧命中，且 $L=3$，最晚发令为第 $6$ 帧；只验炮在第 $9$ 帧前发射会产生假阳性。跨周期的最后一发到下一轮首发也须检查。资源用每个前缀的收支检查，防止「整轮阳光净赚」掩盖中途无法支付。
+
+有炮时，可先搜索按共同节拍重复的窗口，再按实际随机支持验证。无炮时，可尝试用减速、近战或投掷、一次性植物和补种证明另一套不变集，并对每个可导致破阵的时间窗口给出余量。用相同规则、允许有炮时仍允许所有无炮打法，则可赢策略集合只会扩大。这个集合包含关系没有给出无炮族的复杂度下界。
+若指定周期、显式检查项和所有相关扰动的枚举规模均为多项式，则确定性可在多项式时间验证这个给定证书；若问是否存在这样一个短证书，得到相应的 $\NP$ 上界。不可高效枚举的扰动需要额外证明或约束证书。它们都不改变通常无尽模型的已证最坏情况上界。
+
+\section{Lean 4 检查与复现}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{.40\linewidth}Y@{}}
+\toprule
+代码 & 被检查的命题 \\
+\midrule
+\texttt{replay\_iff\_play}、\texttt{winsBy\_iff\_certificate} &
+返回成功状态的重放精确等价于逐步合法的轨迹，布尔证书刻画限时胜利。 \\
+\texttt{winsBy\_mono}、\texttt{impossible\_draw\_rejected} &
+期限放宽保留原胜局，不在随机支持内的样本被拒绝。 \\
+\texttt{powWalk\_iff}、\texttt{evaluate\_iff} &
+分半可达性递推刻画恰好 $2^k$ 步的路径，补上自环后可用于至多 $2^k$ 步；交替递推等价于其布尔判定器。 \\
+\texttt{periodic\_safe}、\texttt{invariant\_safe} &
+返回同一状态的安全周期保证所有帧安全；闭合不变集保证所有合法扰动下的安全。 \\
+\texttt{cnf\_reduction} &
+通用判胜模型的赋值关卡有胜局，当且仅当输入的合取范式有满足赋值。 \\
+\texttt{PvZComplexity.Examples} &
+小型双路模型测试飞行延迟、落地顺序、错行、冷却、超时和非法随机带，并证明每种布局分别有解时未必有一个统一的首步。 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Lean 对上述引理、合取范式归约的语义和示例作内核检查。位复杂度分析、另外两个完全性归约及原版实现的适用边界在正文中给出。Lean 项目没有形式化整个原版引擎或图灵机的资源成本。
+发布一个真实关卡的通关记录时，建议同时给出规则和关卡版本、固定卡组或选卡行为、可复现种子或经核验的随机带、逻辑帧动作、终局条件与可重放方法。录像可伴随回放呈现。仅凭本文无法判断未提供实例的关卡是否有解。
+
+\appendix
+\input{modes.tex}
+
+\begin{thebibliography}{99}
+\bibitem{pvz} PopCap Games. \emph{Plants vs. Zombies}. 英文 Windows 发行版 v1.0.0.1051，游戏及模式、图鉴文本。
+\bibitem{pvzreadme} PopCap Games. \emph{Plants vs. Zombies Readme}.
+\href{https://akamai.cdn.ea.com/eadownloads/u/f/manuals/GAME-PVZ/en_US_readme.html}{英文 Windows 游戏说明}。
+\bibitem{repvz} Patoke 与贡献者. \emph{re-plants-vs-zombies}. 社区逆向重建，提交
+\href{https://github.com/Patoke/re-plants-vs-zombies/tree/c4692036c5e11d227c8fb7c593b734dac96da028}{\texttt{c4692036}}。机制交叉核对，非官方源代码。
+\bibitem{dlc} PvZ Community DLC. v2.5.1 分发归档及随附 \texttt{Help.txt}。
+\bibitem{pvzautomata} Archana Reddy P., Divya Jyothi G., Velumury Varshita, Chennupati Akshitha, and D. Radha.
+Modeling Plants vs Zombies Gameplay using Finite automata. IEEE NKCon, 2024, pp.\ 387--393.
+\href{https://doi.org/10.1109/NKCON62728.2024.10775099}{doi:10.1109/NKCON62728.2024.10775099}.
+\bibitem{desktoptd} Vasin Suttichaya. Desktop Tower Defense Is NP-Hard.
+Trends in Artificial Intelligence, PRICAI 2016 Workshops, LNCS 10004, 2017, pp.\ 19--25.
+\href{https://doi.org/10.1007/978-3-319-60675-0_2}{doi:10.1007/978-3-319-60675-0\_2}.
+\bibitem{matchthree} Luciano Gualà, Stefano Leucci, and Emanuele Natale. Bejeweled, Candy Crush and other Match-Three Games are (NP-)Hard. 2014.
+\href{https://arxiv.org/abs/1403.5830}{arXiv:1403.5830}.
+\bibitem{replanted} Electronic Arts. \emph{Plants vs. Zombies: Replanted}, 产品页。
+\href{https://www.ea.com/games/plants-vs-zombies/plants-vs-zombies-replanted}{Electronic Arts}.
+\bibitem{mobile} Electronic Arts. \emph{Plants vs. Zombies}, iOS 发行页。
+\href{https://apps.apple.com/us/app/plants-vs-zombies/id893677096}{App Store}.
+\bibitem{noi} NOI 2009. 植物大战僵尸。题面镜像 \href{https://www.luogu.com.cn/problem/P2805?lang=zh-CN}{P2805}。
+\bibitem{noisolution} 郭家宝（BYVoid）. NOI 2009 植物大战僵尸。2010 年 1 月 12 日。
+\href{https://byvoid.com/zhs/blog/noi-2009-pvz/}{作者题解}。
+\bibitem{xbox} PopCap Games. PopCap Preps Plants vs. Zombies for Xbox LIVE Arcade. 2010 年 7 月 19 日。
+\href{https://www.prnewswire.com/news-releases/popcap-preps-plants-vs-zombies-for-xbox-live-arcade-98738854.html}{官方新闻稿}。
+\bibitem{ps3} Jeff Green. Plants vs Zombies hits PSN Today With All The Trimmings. PlayStation Blog, 2011.
+\href{https://blog.playstation.com/?p=44955}{PopCap 的发布说明}。
+\bibitem{ds} PopCap Games. PopCap Launches Plants vs. Zombies for Nintendo DS. 2011 年 1 月 18 日。
+\href{https://www.prnewswire.com/news-releases/popcap-launches-plants-vs-zombies-for-nintendo-ds-114073924.html}{官方新闻稿}。
+\bibitem{dsmanual} Nintendo. \emph{Plants vs Zombies}, Nintendo DSiWare 发行资料。
+\href{https://www.nintendo.com/en-gb/Games/Nintendo-DSiWare/Plants-vs-Zombies-264688.html}{Nintendo 产品页}。
+\bibitem{laststand} PopCap Games. PopCap Launches iOS Update for Plants vs. Zombies. 2012 年 9 月 6 日。
+\href{https://www.engadget.com/2012-09-06-plants-vs-zombies-ios-update-adds-last-stand-endless-mode.html}{官方新闻稿转载}。
+\bibitem{quickplay} PopCap Games. PopCap Launches Plants vs. Zombies for the iPhone. 2010 年 2 月 15 日。
+\href{https://www.prnewswire.com/news-releases/popcap-launches-plants-vs-zombiestm-for-the-iphonetm-84377887.html}{官方新闻稿}。
+\bibitem{repatch} PopCap Games 与 The Lost Pixels. \emph{Plants vs. Zombies: Replanted}, Patch v1.5.0 Notes. 2025 年 12 月 10 日。
+\href{https://store.steampowered.com/news/app/3654560/view/491585212083339626}{官方补丁说明}。
+\bibitem{arcade} Electronic Arts. \emph{Plants vs. Zombies: Replanted}, Apple Arcade 发行页。
+\href{https://apps.apple.com/us/app/plants-vs-zombies-replanted/id6755840709}{App Store}。
+\bibitem{china} James Gwertzman. Zombies in China. Game Developers Conference, 2013.
+\href{https://media.gdcvault.com/gdc2013/slides/824020James_Gwertzman_ZombiesInChina.pdf}{PopCap 演讲幻灯片}。
+\bibitem{cnendless} 刘琨访谈。PopCap 刘琨：外企在中国存活需要耐心。17173，2013 年 6 月 19 日。
+\href{https://news.17173.com/content/06192013/094712732.shtml}{长城与西游版本说明}。
+\bibitem{lafond} Manuel Lafond. The Complexity of Speedrunning Video Games. FUN, 2018, pp.\ 27:1--27:19.
+\href{https://doi.org/10.4230/LIPIcs.FUN.2018.27}{doi:10.4230/LIPIcs.FUN.2018.27}.
+\bibitem{cook} Stephen A. Cook. The Complexity of Theorem-Proving Procedures.
+STOC, 1971, pp.\ 151--158. \href{https://doi.org/10.1145/800157.805047}{doi:10.1145/800157.805047}.
+\bibitem{savitch} Walter J. Savitch. Relationships Between Nondeterministic and Deterministic Tape Complexities.
+Journal of Computer and System Sciences 4(2), 1970, pp.\ 177--192.
+\bibitem{cks} Ashok K. Chandra, Dexter C. Kozen, Larry J. Stockmeyer. Alternation.
+Journal of the ACM 28(1), 1981, pp.\ 114--133. \href{https://doi.org/10.1145/322234.322243}{doi:10.1145/322234.322243}.
+\bibitem{reif} John H. Reif. The Complexity of Two-Player Games of Incomplete Information.
+Journal of Computer and System Sciences 29(2), 1984, pp.\ 274--301.
+\href{https://doi.org/10.1016/0022-0000(84)90034-5}{doi:10.1016/0022-0000(84)90034-5}.
+\bibitem{pt} Christos H. Papadimitriou, John N. Tsitsiklis. The Complexity of Markov Decision Processes.
+Mathematics of Operations Research 12(3), 1987, pp.\ 441--450. \href{https://doi.org/10.1287/moor.12.3.441}{doi:10.1287/moor.12.3.441}.
+\end{thebibliography}
+\end{document}
